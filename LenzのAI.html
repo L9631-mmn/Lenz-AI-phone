@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AI 手机聊天室 · 增强版</title>
+    <style>
+        :root {
+            --phone-bg: #0a0a0a;
+            --screen-bg: #111318;
+            --status-bar-h: 28px;
+            --nav-h: 56px;
+            --bubble-user: #2b5fdb;
+            --bubble-ai: #1e2130;
+            --text-primary: #e8e8f0;
+            --text-secondary: #a0a4b8;
+            --text-tertiary: #6b6f85;
+            --border: #1e2130;
+            --accent: #4f7df5;
+            --accent-glow: rgba(79, 125, 245, 0.3);
+            --danger: #e0556a;
+            --success: #3ecf8e;
+            --gold: #f0c060;
+            --red-packet: #e8453c;
+            --red-packet-dark: #c0392b;
+            --surface: #181b24;
+            --surface-hover: #1f2230;
+            --radius-sm: 10px;
+            --radius: 16px;
+            --radius-lg: 20px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        *::-webkit-scrollbar {
+            width: 3px;
+        }
+        *::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        *::-webkit-scrollbar-thumb {
+            background: #2a2d3a;
+            border-radius: 10px;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 10px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .phone-frame {
+            width: 100%;
+            max-width: 420px;
+            height: 92vh;
+            height: 92dvh;
+            max-height: 880px;
+            background: var(--phone-bg);
+            border-radius: 28px;
+            padding: 8px;
+            box-shadow: 0 0 0 3px #1a1a1a, 0 0 0 6px #111, 0 0 0 8px #0d0d0d, 0 20px 60px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        @media (max-width: 440px) {
+            .phone-frame {
+                max-width: 100%;
+                height: 100vh;
+                height: 100dvh;
+                max-height: 100vh;
+                max-height: 100dvh;
+                border-radius: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+            body {
+                padding: 0;
+            }
+        }
+        .screen {
+            flex: 1;
+            background: var(--screen-bg);
+            border-radius: 22px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+        @media (max-width: 440px) {
+            .screen {
+                border-radius: 0;
+            }
+        }
+        .status-bar {
+            height: var(--status-bar-h);
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #ccc;
+            flex-shrink: 0;
+            letter-spacing: 0.5px;
+            z-index: 10;
+        }
+        .status-bar .time {
+            font-weight: 700;
+        }
+        .status-icons {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+        }
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: transform var(--transition), opacity var(--transition);
+            will-change: transform, opacity;
+        }
+        .page.hidden {
+            transform: translateX(30px);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .page.hidden-left {
+            transform: translateX(-30px);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .page.active {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .bottom-nav {
+            height: var(--nav-h);
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            flex-shrink: 0;
+            padding-bottom: env(safe-area-inset-bottom, 0);
+            border-radius: 0 0 22px 22px;
+        }
+        @media (max-width: 440px) {
+            .bottom-nav {
+                border-radius: 0;
+            }
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            padding: 6px 14px;
+            border-radius: 20px;
+            transition: all var(--transition);
+            color: var(--text-tertiary);
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            position: relative;
+        }
+        .nav-item .nav-icon {
+            font-size: 20px;
+            transition: transform var(--transition);
+        }
+        .nav-item.active {
+            color: var(--accent);
+            font-weight: 600;
+        }
+        .nav-item.active .nav-icon {
+            transform: scale(1.1);
+        }
+        .nav-item:active {
+            transform: scale(0.93);
+        }
+        .page-header {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+            min-height: 48px;
+            background: transparent;
+            z-index: 5;
+        }
+        .page-header h2 {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex: 1;
+            letter-spacing: 0.3px;
+        }
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: var(--surface);
+            color: var(--text-primary);
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+            flex-shrink: 0;
+        }
+        .btn-icon:active {
+            transform: scale(0.9);
+            background: var(--surface-hover);
+        }
+        .btn-sm {
+            padding: 7px 14px;
+            border-radius: 20px;
+            border: none;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+        .btn-sm:active {
+            transform: scale(0.94);
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid var(--border);
+            color: var(--text-primary);
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .chat-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: var(--radius);
+            background: var(--surface);
+            cursor: pointer;
+            transition: all var(--transition);
+            border: 1.5px solid transparent;
+        }
+        .chat-item:active {
+            transform: scale(0.97);
+            background: var(--surface-hover);
+        }
+        .chat-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+        }
+        .chat-avatar.group-avatar {
+            background: linear-gradient(135deg, #3a3f5c, #252840);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 2px;
+            padding: 4px;
+            font-size: 12px;
+        }
+        .chat-avatar .mini-avatar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 10px;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+        }
+        .chat-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .chat-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-primary);
+            letter-spacing: 0.3px;
+        }
+        .chat-preview {
+            font-size: 12px;
+            color: var(--text-tertiary);
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .chat-meta {
+            font-size: 10px;
+            color: var(--text-tertiary);
+            flex-shrink: 0;
+            text-align: right;
+        }
+        .chat-tag {
+            display: inline-block;
+            font-size: 9px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            background: rgba(79, 125, 245, 0.2);
+            color: var(--accent);
+            margin-top: 2px;
+            font-weight: 500;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            scroll-behavior: smooth;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            transition: background 0.5s;
+        }
+        .msg-row {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+            animation: msgIn 0.3s ease-out;
+        }
+        @keyframes msgIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .msg-row.user {
+            flex-direction: row-reverse;
+        }
+        .msg-avatar-mini {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+            background: var(--surface);
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+        }
+        .msg-bubble {
+            max-width: 75%;
+            padding: 10px 14px;
+            border-radius: 18px;
+            font-size: 13.5px;
+            line-height: 1.5;
+            letter-spacing: 0.2px;
+            word-break: break-word;
+            position: relative;
+            color: var(--text-primary);
+        }
+        .msg-bubble.user-bubble {
+            background: var(--bubble-user);
+            border-bottom-right-radius: 6px;
+            color: #fff;
+        }
+        .msg-bubble.ai-bubble {
+            background: var(--bubble-ai);
+            border-bottom-left-radius: 6px;
+            border: 1px solid var(--border);
+        }
+        .msg-sender {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 4px;
+            letter-spacing: 0.5px;
+        }
+        .msg-actions {
+            display: flex;
+            gap: 4px;
+            margin-top: 4px;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+        .msg-bubble:hover .msg-actions {
+            opacity: 1;
+        }
+        .msg-action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            padding: 3px 6px;
+            border-radius: 10px;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+        .msg-action-btn:active {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(0.9);
+        }
+        .msg-action-btn.playing {
+            color: var(--accent);
+            animation: pulse 0.6s infinite;
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.4;
+            }
+        }
+        /* 红包消息样式 */
+        .redpacket-bubble {
+            background: linear-gradient(135deg, #e8453c, #f05a4f) !important;
+            border: 2px solid #ffd700 !important;
+            border-radius: 16px !important;
+            padding: 14px 16px !important;
+            color: #fff !important;
+            text-align: center;
+            cursor: pointer;
+            min-width: 180px;
+            box-shadow: 0 4px 15px rgba(232, 68, 60, 0.4);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .redpacket-bubble:active {
+            transform: scale(0.96);
+            box-shadow: 0 2px 8px rgba(232, 68, 60, 0.6);
+        }
+        .redpacket-bubble.claimed {
+            background: linear-gradient(135deg, #8b8b8b, #a0a0a0) !important;
+            border-color: #999 !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            cursor: default;
+            opacity: 0.75;
+        }
+        .redpacket-icon {
+            font-size: 32px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .redpacket-blessing {
+            font-weight: 600;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            color: #ffd700;
+        }
+        .redpacket-amount {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ffd700;
+            margin: 4px 0;
+        }
+        .redpacket-subtitle {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .redpacket-bubble.claimed .redpacket-amount {
+            color: #ccc;
+        }
+        .redpacket-bubble.claimed .redpacket-blessing {
+            color: #bbb;
+        }
+        /* 转账消息样式 */
+        .transfer-bubble {
+            background: linear-gradient(135deg, #f5f5f5, #fff) !important;
+            border: 2px solid #e0e0e0 !important;
+            border-radius: 16px !important;
+            padding: 14px 16px !important;
+            color: #333 !important;
+            text-align: center;
+            min-width: 180px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+        .transfer-bubble .transfer-label {
+            font-size: 11px;
+            color: #888;
+            letter-spacing: 0.5px;
+        }
+        .transfer-bubble .transfer-amount {
+            font-size: 22px;
+            font-weight: 700;
+            color: #333;
+            margin: 4px 0;
+        }
+        .transfer-bubble .transfer-note {
+            font-size: 11px;
+            color: #999;
+        }
+        .transfer-bubble .transfer-status {
+            font-size: 10px;
+            padding: 4px 10px;
+            border-radius: 10px;
+            display: inline-block;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+        .transfer-status.received {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .transfer-status.pending {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        .transfer-bubble .btn-receive {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 15px;
+            background: #4caf50;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            margin-top: 6px;
+            letter-spacing: 0.3px;
+            transition: all 0.2s;
+        }
+        .transfer-bubble .btn-receive:active {
+            transform: scale(0.93);
+            background: #388e3c;
+        }
+        .transfer-bubble .btn-receive.received-btn {
+            background: #bbb;
+            cursor: default;
+        }
+        /* 输入区 */
+        .chat-input-area {
+            padding: 8px 10px;
+            display: flex;
+            gap: 6px;
+            align-items: flex-end;
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+            background: var(--surface);
+            border-radius: 0 0 22px 22px;
+            padding-bottom: max(8px, env(safe-area-inset-bottom, 8px));
+            flex-wrap: wrap;
+        }
+        @media (max-width: 440px) {
+            .chat-input-area {
+                border-radius: 0;
+            }
+        }
+        .input-toolbar {
+            display: flex;
+            gap: 4px;
+            width: 100%;
+            padding: 0 4px 4px;
+            justify-content: flex-start;
+            align-items: center;
+        }
+        .tool-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1.5px solid var(--border);
+            background: var(--screen-bg);
+            color: var(--text-secondary);
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+            flex-shrink: 0;
+        }
+        .tool-btn:active {
+            transform: scale(0.88);
+            background: var(--surface-hover);
+        }
+        .tool-btn.recording {
+            background: #e8453c !important;
+            color: #fff !important;
+            border-color: #e8453c !important;
+            animation: recPulse 0.7s infinite;
+        }
+        @keyframes recPulse {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(232, 68, 60, 0.6);
+            }
+            50% {
+                box-shadow: 0 0 0 14px rgba(232, 68, 60, 0);
+            }
+        }
+        .chat-input-row {
+            display: flex;
+            gap: 6px;
+            align-items: flex-end;
+            flex: 1;
+            min-width: 0;
+        }
+        .chat-input {
+            flex: 1;
+            background: var(--screen-bg);
+            border: 1.5px solid var(--border);
+            border-radius: 22px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 14px;
+            resize: none;
+            max-height: 100px;
+            min-height: 38px;
+            outline: none;
+            transition: border-color var(--transition);
+            font-family: inherit;
+            letter-spacing: 0.3px;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .chat-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .send-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .send-btn:active {
+            transform: scale(0.88);
+            background: #3b6be0;
+        }
+        .send-btn:disabled {
+            background: #2a2d3a;
+            color: #555;
+            cursor: not-allowed;
+        }
+        .send-btn.loading {
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .role-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: var(--radius);
+            background: var(--surface);
+            cursor: pointer;
+            transition: all var(--transition);
+            border: 1.5px solid transparent;
+        }
+        .role-card:active {
+            transform: scale(0.97);
+        }
+        .role-avatar-lg {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            flex-shrink: 0;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+        }
+        .role-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .role-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+        .role-desc {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        .modal-sheet {
+            background: var(--surface);
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            max-width: 420px;
+            max-height: 88vh;
+            overflow-y: auto;
+            padding: 20px 16px;
+            padding-bottom: max(20px, env(safe-area-inset-bottom, 20px));
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+        .modal-sheet h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 14px;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        .form-input,
+        .form-textarea,
+        .form-select {
+            width: 100%;
+            background: var(--screen-bg);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
+            transition: border-color var(--transition);
+            font-family: inherit;
+            -webkit-user-select: text;
+            user-select: text;
+            letter-spacing: 0.3px;
+        }
+        .form-textarea {
+            resize: vertical;
+            min-height: 70px;
+            line-height: 1.5;
+        }
+        .form-input:focus,
+        .form-textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .form-select {
+            appearance: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+        .form-row {
+            display: flex;
+            gap: 8px;
+        }
+        .form-row>* {
+            flex: 1;
+        }
+        .btn-full {
+            width: 100%;
+            padding: 12px;
+            border-radius: 25px;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition);
+            letter-spacing: 0.3px;
+            margin-top: 4px;
+        }
+        .btn-full:active {
+            transform: scale(0.96);
+        }
+        .wb-entry {
+            background: var(--screen-bg);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all var(--transition);
+        }
+        .wb-entry-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .wb-entry-key {
+            font-weight: 600;
+            font-size: 12px;
+            color: var(--accent);
+            letter-spacing: 0.3px;
+        }
+        .wb-entry-content {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: var(--text-tertiary);
+            padding: 30px;
+            text-align: center;
+        }
+        .empty-state .empty-icon {
+            font-size: 50px;
+            opacity: 0.5;
+        }
+        .empty-state p {
+            font-size: 13px;
+            letter-spacing: 0.3px;
+        }
+        .toast {
+            position: fixed;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            z-index: 200;
+            letter-spacing: 0.3px;
+            animation: toastIn 0.3s ease;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+        .voice-wave {
+            display: inline-flex;
+            gap: 2px;
+            align-items: flex-end;
+            height: 16px;
+            margin-left: 4px;
+        }
+        .voice-wave span {
+            width: 2.5px;
+            background: var(--accent);
+            border-radius: 2px;
+            animation: wave 0.5s ease-in-out infinite;
+        }
+        .voice-wave span:nth-child(1) {
+            height: 8px;
+            animation-delay: 0s;
+        }
+        .voice-wave span:nth-child(2) {
+            height: 14px;
+            animation-delay: 0.1s;
+        }
+        .voice-wave span:nth-child(3) {
+            height: 10px;
+            animation-delay: 0.2s;
+        }
+        .voice-wave span:nth-child(4) {
+            height: 16px;
+            animation-delay: 0.3s;
+        }
+        @keyframes wave {
+            0%,
+            100% {
+                transform: scaleY(0.6);
+            }
+            50% {
+                transform: scaleY(1);
+            }
+        }
+        .bg-preset {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+            display: inline-block;
+            margin: 3px;
+        }
+        .bg-preset:active {
+            transform: scale(0.9);
+        }
+        .bg-preset.active {
+            border-color: #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        .balance-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(240, 192, 96, 0.2);
+            color: var(--gold);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 12px;
+            letter-spacing: 0.3px;
+        }
+        .img-upload-preview {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .img-upload-preview:active {
+            transform: scale(0.9);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame" id="phoneFrame">
+        <div class="screen">
+            <div class="status-bar">
+                <span class="time" id="statusTime">9:41</span>
+                <div class="status-icons">
+                    <span class="balance-badge" id="balanceBadge" onclick="showBalanceInfo()" title="虚拟余额">💰 <span id="balanceDisplay">1000</span></span>
+                    <span>📶</span><span>📡</span><span>🔋</span>
+                </div>
+            </div>
+            <div class="main-content" id="mainContent">
+                <div class="page active" id="page-chats">
+                    <div class="page-header"><h2>💬 聊天</h2><button class="btn-icon" onclick="showCreateChatModal()" title="新建聊天">＋</button></div>
+                    <div class="chat-list" id="chatList"></div>
+                    <div class="empty-state" id="emptyChats"><div class="empty-icon">💭</div><p>还没有聊天<br>点击 ＋ 创建一个吧</p></div>
+                </div>
+                <div class="page hidden" id="page-chat-detail">
+                    <div class="page-header">
+                        <button class="btn-icon" onclick="goBackToChats()">←</button>
+                        <h2 id="chatDetailTitle">聊天</h2>
+                        <button class="btn-icon" onclick="showChatBackgroundSettings()" title="聊天背景">🎨</button>
+                        <button class="btn-icon" onclick="deleteCurrentChat()" title="删除聊天">🗑️</button>
+                    </div>
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <div class="chat-input-area">
+                        <div class="input-toolbar">
+                            <button class="tool-btn" id="voiceBtn" onclick="toggleVoiceInput()" title="按住说话">🎤</button>
+                            <button class="tool-btn" onclick="showRedPacketModal()" title="发送红包">🧧</button>
+                            <button class="tool-btn" onclick="showTransferModal()" title="转账">💸</button>
+                            <span style="flex:1;"></span>
+                            <span style="font-size:10px;color:var(--text-tertiary);" id="voiceHint"></span>
+                        </div>
+                        <div class="chat-input-row">
+                            <textarea class="chat-input" id="chatInput" rows="1" placeholder="输入消息..." onkeydown="handleInputKey(event)"></textarea>
+                            <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="page hidden" id="page-roles">
+                    <div class="page-header"><h2>🎭 角色</h2><button class="btn-icon" onclick="showRoleModal()" title="添加角色">＋</button></div>
+                    <div class="chat-list" id="roleList"></div>
+                    <div class="empty-state" id="emptyRoles"><div class="empty-icon">🎭</div><p>还没有角色<br>创建一个AI角色吧</p></div>
+                </div>
+                <div class="page hidden" id="page-settings">
+                    <div class="page-header"><h2>⚙️ 设置</h2></div>
+                    <div style="flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+                        <div class="chat-item" onclick="showApiSettings()"><span style="font-size:28px;">🔑</span><div class="chat-info"><div class="chat-name">API 设置</div><div class="chat-preview">配置AI接口和密钥</div></div><span>›</span></div>
+                        <div class="chat-item" onclick="showWorldBookPage()"><span style="font-size:28px;">📖</span><div class="chat-info"><div class="chat-name">世界书</div><div class="chat-preview">管理世界观设定条目</div></div><span>›</span></div>
+                        <div class="chat-item" onclick="showBalanceInfo()"><span style="font-size:28px;">💰</span><div class="chat-info"><div class="chat-name">虚拟钱包</div><div class="chat-preview">余额：<b id="settingsBalance">1000</b> 元 | 点击管理</div></div><span>›</span></div>
+                        <div class="chat-item" onclick="exportAllData()"><span style="font-size:28px;">📤</span><div class="chat-info"><div class="chat-name">导出数据</div><div class="chat-preview">备份所有设置和聊天记录</div></div><span>›</span></div>
+                        <div class="chat-item" onclick="importAllData()"><span style="font-size:28px;">📥</span><div class="chat-info"><div class="chat-name">导入数据</div><div class="chat-preview">恢复备份数据</div></div><span>›</span></div>
+                        <div class="chat-item" onclick="resetAllData()"><span style="font-size:28px;">⚠️</span><div class="chat-info"><div class="chat-name">重置所有数据</div><div class="chat-preview" style="color:#e0556a;">不可恢复，请先备份</div></div><span>›</span></div>
+                        <p style="text-align:center;color:var(--text-tertiary);font-size:10px;margin-top:12px;">AI手机聊天室 v3.0 · 数据存储在本地</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bottom-nav">
+                <div class="nav-item active" data-page="chats" onclick="switchPage('chats')"><span class="nav-icon">💬</span><span>聊天</span></div>
+                <div class="nav-item" data-page="roles" onclick="switchPage('roles')"><span class="nav-icon">🎭</span><span>角色</span></div>
+                <div class="nav-item" data-page="settings" onclick="switchPage('settings')"><span class="nav-icon">⚙️</span><span>设置</span></div>
+            </div>
+        </div>
+    </div>
+    <div id="modalContainer"></div>
+    <div id="toastContainer"></div>
+    <input type="file" id="importFileInput" style="display:none" accept=".json" onchange="handleImportFile(event)">
+    <input type="file" id="avatarFileInput" style="display:none" accept="image/*" onchange="handleAvatarUpload(event)">
+    <input type="file" id="bgFileInput" style="display:none" accept="image/*" onchange="handleBgUpload(event)">
+
+    <script>
+        const STORAGE_KEY = 'ai_phone_chat_data_v3';
+
+        function getDefaultData() {
+            return {
+                roles: [
+                    { id: 'role_1', name: '温柔学姐', avatar: '🌸', avatarImage: '', color: '#f08ca0', personality: '你是一个温柔体贴的学姐，说话轻声细语，喜欢帮助人。你会用温暖的话语鼓励对方。',
+                        voiceSettings: { pitch: 1.3, rate: 0.95, volume: 1, voiceURI: '' }, createdAt: Date.now() },
+                    { id: 'role_2', name: '冷酷总裁', avatar: '🖤', avatarImage: '', color: '#8899aa', personality: '你是一个高冷的商业总裁，话不多但句句精准。语气冷淡但偶尔流露关心。',
+                        voiceSettings: { pitch: 0.75, rate: 0.9, volume: 1, voiceURI: '' }, createdAt: Date.now() },
+                    { id: 'role_3', name: '活泼少女', avatar: '🌟', avatarImage: '', color: '#f5c842', personality: '你是一个活泼可爱的少女，充满好奇心，说话带感叹号，喜欢用emoji。',
+                        voiceSettings: { pitch: 1.6, rate: 1.15, volume: 1, voiceURI: '' }, createdAt: Date.now() }
+                ],
+                worldBook: [
+                    { id: 'wb_1', key: '世界观', content: '这是一个近未来的科幻世界，AI技术高度发达，人类与AI和谐共处。城市中充满全息投影和飞行器。' },
+                    { id: 'wb_2', key: '魔法学院', content: '故事发生在一所隐藏在深山中的魔法学院，学生们学习各种魔法，学院有四个分院。' },
+                ],
+                apiSettings: { endpoint: 'https://api.openai.com/v1/chat/completions', apiKey: '', model: 'gpt-3.5-turbo',
+                    temperature: 0.8, maxTokens: 600 },
+                chats: [],
+                currentChatId: null,
+                virtualBalance: 1000,
+                autoSpeak: false,
+            };
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    const def = getDefaultData();
+                    for (const key of Object.keys(def)) { if (!(key in data)) data[key] = def[key]; }
+                    if (typeof data.virtualBalance !== 'number') data.virtualBalance = 1000;
+                    return data;
+                }
+            } catch (e) { console.error('数据加载失败:', e); }
+            return getDefaultData();
+        }
+
+        function saveData() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) { showToast('⚠️ 存储空间不足'); }
+        }
+
+        let appData = loadData();
+        let currentPage = 'chats';
+        let activeChatId = null;
+        let isGenerating = false;
+        let currentSpeech = null;
+        let speechSynth = window.speechSynthesis;
+        let availableVoices = [];
+        let isRecording = false;
+        let recognition = null;
+        let pendingAvatarRoleId = null;
+        let pendingBgChatId = null;
+
+        function loadVoices() {
+            availableVoices = speechSynth.getVoices();
+            if (availableVoices.length === 0) { speechSynth.onvoiceschanged = () => { availableVoices = speechSynth
+                    .getVoices(); }; }
+        }
+        loadVoices();
+
+        function updateStatusTime() {
+            document.getElementById('statusTime').textContent = new Date().getHours().toString().padStart(2, '0') + ':' +
+                new Date().getMinutes().toString().padStart(2, '0');
+        }
+        updateStatusTime();
+        setInterval(updateStatusTime, 30000);
+
+        function updateBalanceDisplay() {
+            const bal = appData.virtualBalance || 0;
+            document.getElementById('balanceDisplay').textContent = bal.toFixed(2);
+            const sb = document.getElementById('settingsBalance');
+            if (sb) sb.textContent = bal.toFixed(2);
+        }
+
+        function switchPage(pageName) {
+            const pages = { chats: 'page-chats', roles: 'page-roles', settings: 'page-settings' };
+            const targetId = pages[pageName];
+            if (!targetId || currentPage === pageName) return;
+            const oldPage = document.querySelector('.page.active');
+            const newPage = document.getElementById(targetId);
+            if (oldPage && newPage) {
+                oldPage.classList.remove('active');
+                oldPage.classList.add(pageName === 'chats' ? 'hidden-left' : 'hidden');
+                newPage.classList.remove('hidden', 'hidden-left');
+                newPage.classList.add('active');
+            }
+            currentPage = pageName;
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const navItem = document.querySelector(`.nav-item[data-page="${pageName}"]`);
+            if (navItem) navItem.classList.add('active');
+            if (pageName === 'chats') renderChatList();
+            if (pageName === 'roles') renderRoleList();
+            if (pageName === 'settings') updateBalanceDisplay();
+            updateBalanceDisplay();
+        }
+
+        function goBackToChats() {
+            activeChatId = null;
+            appData.currentChatId = null;
+            saveData();
+            document.getElementById('page-chat-detail').classList.add('hidden');
+            document.getElementById('page-chats').classList.remove('hidden', 'hidden-left');
+            document.getElementById('page-chats').classList.add('active');
+            currentPage = 'chats';
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const navItem = document.querySelector('.nav-item[data-page="chats"]');
+            if (navItem) navItem.classList.add('active');
+            renderChatList();
+            stopSpeech();
+            updateBalanceDisplay();
+        }
+
+        function openChat(chatId) {
+            activeChatId = chatId;
+            appData.currentChatId = chatId;
+            saveData();
+            const chatPage = document.getElementById('page-chat-detail');
+            const chatsPage = document.getElementById('page-chats');
+            chatsPage.classList.remove('active');
+            chatsPage.classList.add('hidden-left');
+            chatPage.classList.remove('hidden');
+            chatPage.classList.add('active');
+            currentPage = 'chat-detail';
+            renderChatMessages();
+            updateChatDetailTitle();
+            applyChatBackground();
+            document.getElementById('chatInput').focus();
+            updateBalanceDisplay();
+        }
+
+        function updateChatDetailTitle() {
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            const titleEl = document.getElementById('chatDetailTitle');
+            if (chat.type === 'group') {
+                const roleNames = chat.participants.map(rid => { const r = appData.roles.find(rl => rl.id === rid);
+                    return r ? r.name : '未知'; }).join(', ');
+                titleEl.textContent = '👥 ' + (chat.name || roleNames || '群聊');
+            } else {
+                const role = appData.roles.find(r => r.id === chat.participants[0]);
+                titleEl.textContent = (role ? (role.avatarImage ? '' : role.avatar) + ' ' + role.name : '💬 聊天');
+            }
+        }
+
+        function applyChatBackground() {
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            const msgContainer = document.getElementById('chatMessages');
+            if (!msgContainer) return;
+            if (chat && chat.background) {
+                if (chat.background.startsWith('data:image')) {
+                    msgContainer.style.backgroundImage = 'url(' + chat.background + ')';
+                    msgContainer.style.backgroundColor = 'transparent';
+                } else if (chat.background.startsWith('linear-gradient') || chat.background.startsWith('#')) {
+                    msgContainer.style.backgroundImage = 'none';
+                    msgContainer.style.backgroundColor = chat.background;
+                } else {
+                    msgContainer.style.backgroundImage = 'none';
+                    msgContainer.style.backgroundColor = chat.background;
+                }
+            } else {
+                msgContainer.style.backgroundImage = 'none';
+                msgContainer.style.backgroundColor = 'var(--screen-bg)';
+            }
+        }
+
+        function renderChatList() {
+            const listEl = document.getElementById('chatList');
+            const emptyEl = document.getElementById('emptyChats');
+            listEl.innerHTML = '';
+            const chats = appData.chats || [];
+            if (chats.length === 0) { emptyEl.style.display = 'flex';
+                listEl.style.display = 'none'; return; }
+            emptyEl.style.display = 'none';
+            listEl.style.display = 'flex';
+            chats.sort((a, b) => (b.lastActivity || 0) - (a.lastActivity || 0)).forEach(chat => {
+                const div = document.createElement('div');
+                div.className = 'chat-item';
+                div.onclick = () => openChat(chat.id);
+                let avatarHTML = '';
+                if (chat.type === 'group') {
+                    const parts = chat.participants.slice(0, 4);
+                    const miniAvatars = parts.map(rid => { const r = appData.roles.find(rl => rl.id === rid);
+                        return r ? (r.avatarImage ?
+                            `<div class="mini-avatar" style="background-image:url(${r.avatarImage});background-size:cover;"></div>` :
+                            `<div class="mini-avatar" style="background:${r.color};font-size:10px;">${r.avatar}</div>`
+                            ) : '<div class="mini-avatar" style="font-size:8px;">?</div>'; }).join('');
+                    avatarHTML =
+                        `<div class="chat-avatar group-avatar">${miniAvatars}${chat.participants.length>4?'<div class="mini-avatar" style="font-size:8px;">+</div>':''}</div>`;
+                } else {
+                    const role = appData.roles.find(r => r.id === chat.participants[0]);
+                    if (role && role.avatarImage) {
+                        avatarHTML =
+                            `<div class="chat-avatar" style="background-image:url(${role.avatarImage});background-size:cover;font-size:0;"></div>`;
+                    } else {
+                        avatarHTML =
+                            `<div class="chat-avatar" style="background:${role?role.color:'#333'};font-size:22px;">${role?role.avatar:'💬'}</div>`;
+                    }
+                }
+                const lastMsg = chat.messages && chat.messages.length > 0 ? chat.messages[chat.messages.length -
+                    1] : null;
+                let preview = '暂无消息';
+                if (lastMsg) {
+                    if (lastMsg.type === 'redpacket') preview = '🧧 [红包] ' + (lastMsg.blessing || '恭喜发财');
+                    else if (lastMsg.type === 'transfer') preview = '💸 [转账] ¥' + (lastMsg.amount || 0).toFixed(
+                        2);
+                    else preview = lastMsg.content ? lastMsg.content.substring(0, 40) + (lastMsg.content.length >
+                        40 ? '...' : '') : '...';
+                }
+                const timeStr = chat.lastActivity ? new Date(chat.lastActivity).toLocaleTimeString('zh-CN', { hour: '2-digit',
+                    minute: '2-digit' }) : '';
+                div.innerHTML = `${avatarHTML}<div class="chat-info"><div class="chat-name">${chat.name||(chat.type==='group'?'群聊':'单聊')}</div><div class="chat-preview">${preview}</div>${chat.type==='group'?'<span class="chat-tag">群聊</span>':''}</div><div class="chat-meta">${timeStr}</div>`;
+                listEl.appendChild(div);
+            });
+        }
+
+        function renderRoleList() {
+            const listEl = document.getElementById('roleList');
+            const emptyEl = document.getElementById('emptyRoles');
+            listEl.innerHTML = '';
+            if (appData.roles.length === 0) { emptyEl.style.display = 'flex';
+                listEl.style.display = 'none'; return; }
+            emptyEl.style.display = 'none';
+            listEl.style.display = 'flex';
+            appData.roles.forEach(role => {
+                const div = document.createElement('div');
+                div.className = 'role-card';
+                div.onclick = () => showRoleModal(role.id);
+                const avatarStyle = role.avatarImage ?
+                    `background-image:url(${role.avatarImage});background-size:cover;font-size:0;` :
+                    `background:${role.color};font-size:26px;`;
+                div.innerHTML = `<div class="role-avatar-lg" style="${avatarStyle}">${role.avatarImage?'':role.avatar}</div>
+                    <div class="role-info"><div class="role-name">${role.name}</div><div class="role-desc">${role.personality.substring(0,50)}...</div></div>
+                    <button class="btn-icon" style="font-size:14px;" onclick="event.stopPropagation();deleteRole('${role.id}')">🗑️</button>`;
+                listEl.appendChild(div);
+            });
+        }
+
+        function renderChatMessages() {
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            const container = document.getElementById('chatMessages');
+            if (!chat || !container) return;
+            container.innerHTML = '';
+            if (!chat.messages || chat.messages.length === 0) {
+                container.innerHTML =
+                    '<div class="empty-state"><div class="empty-icon">💬</div><p>开始对话吧~</p></div>';
+                applyChatBackground();
+                return;
+            }
+            chat.messages.forEach(msg => {
+                const row = document.createElement('div');
+                const isUser = msg.role === 'user';
+                row.className = 'msg-row ' + (isUser ? 'user' : 'ai');
+                let senderName = '';
+                let senderAvatar = '';
+                let senderColor = '#555';
+                let senderAvatarImage = '';
+                if (!isUser && msg.roleId) {
+                    const role = appData.roles.find(r => r.id === msg.roleId);
+                    if (role) { senderName = role.name;
+                        senderAvatar = role.avatar;
+                        senderColor = role.color;
+                        senderAvatarImage = role.avatarImage || ''; }
+                }
+                const bubble = document.createElement('div');
+                if (msg.type === 'redpacket') {
+                    bubble.className = 'msg-bubble redpacket-bubble' + (msg.claimed ? ' claimed' : '');
+                    bubble.innerHTML = `
+                        <span class="redpacket-icon">🧧</span>
+                        <div class="redpacket-blessing">${escapeHTML(msg.blessing||'恭喜发财，大吉大利')}</div>
+                        ${msg.claimed ? `<div class="redpacket-amount">¥${(msg.amount||0).toFixed(2)}</div><div class="redpacket-subtitle">已被领取</div>` :
+                        `<div class="redpacket-subtitle" style="cursor:pointer;" onclick="claimRedPacket('${msg.id}')">👆 点击拆红包</div>`}
+                        <div class="redpacket-subtitle" style="font-size:9px;margin-top:2px;">${isUser?'你发出的红包':'来自 '+senderName}</div>
+                    `;
+                    if (!msg.claimed && !isUser) {
+                        bubble.style.cursor = 'pointer';
+                        bubble.onclick = () => claimRedPacket(msg.id);
+                    }
+                } else if (msg.type === 'transfer') {
+                    bubble.className = 'msg-bubble transfer-bubble';
+                    const isReceived = msg.status === 'received';
+                    bubble.innerHTML = `
+                        <div class="transfer-label">💸 转账</div>
+                        <div class="transfer-amount">¥${(msg.amount||0).toFixed(2)}</div>
+                        <div class="transfer-note">${escapeHTML(msg.note||'')}</div>
+                        <span class="transfer-status ${msg.status||'pending'}">${isReceived?'已收款':'待收款'}</span>
+                        ${!isReceived&&!isUser?`<br><button class="btn-receive" onclick="event.stopPropagation();receiveTransfer('${msg.id}')">确认收款</button>`:''}
+                        ${isReceived&&!isUser?`<br><button class="btn-receive received-btn" disabled>已收款</button>`:''}
+                    `;
+                } else {
+                    bubble.className = 'msg-bubble ' + (isUser ? 'user-bubble' : 'ai-bubble');
+                    let bubbleContent = '';
+                    if (!isUser && senderName) {
+                        bubbleContent +=
+                            `<div class="msg-sender" style="color:${senderColor};">${senderAvatar} ${senderName}</div>`;
+                    }
+                    bubbleContent += `<div>${escapeHTML(msg.content||'')}</div>`;
+                    if (!isUser) {
+                        bubbleContent +=
+                            `<div class="msg-actions"><button class="msg-action-btn" onclick="speakMessage('${msg.id}',this)" title="语音播报">🔊</button><button class="msg-action-btn" onclick="copyMessage('${msg.id}')" title="复制">📋</button></div>`;
+                    }
+                    bubble.innerHTML = bubbleContent;
+                }
+                if (!isUser) {
+                    const avatarDiv = document.createElement('div');
+                    avatarDiv.className = 'msg-avatar-mini';
+                    if (senderAvatarImage) {
+                        avatarDiv.style.backgroundImage = 'url(' + senderAvatarImage + ')';
+                        avatarDiv.style.backgroundSize = 'cover';
+                        avatarDiv.style.backgroundPosition = 'center';
+                        avatarDiv.textContent = '';
+                    } else {
+                        avatarDiv.style.background = senderColor;
+                        avatarDiv.textContent = senderAvatar;
+                    }
+                    row.appendChild(avatarDiv);
+                }
+                row.appendChild(bubble);
+                if (isUser) {
+                    const userAvatar = document.createElement('div');
+                    userAvatar.className = 'msg-avatar-mini';
+                    userAvatar.style.background = '#3a5fcd';
+                    userAvatar.textContent = '👤';
+                    row.appendChild(userAvatar);
+                }
+                container.appendChild(row);
+            });
+            container.scrollTop = container.scrollHeight;
+            applyChatBackground();
+        }
+
+        function escapeHTML(str) { const div = document.createElement('div');
+            div.textContent = str; return div.innerHTML; }
+
+        function handleInputKey(event) {
+            if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault();
+                sendMessage(); }
+            const input = event.target;
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, 100) + 'px';
+        }
+
+        async function sendMessage() {
+            if (isGenerating) return;
+            const inputEl = document.getElementById('chatInput');
+            const content = inputEl.value.trim();
+            if (!content) return;
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            const userMsg = { id: 'msg_' + Date.now(), role: 'user', type: 'text', content: content, timestamp: Date
+                .now() };
+            if (!chat.messages) chat.messages = [];
+            chat.messages.push(userMsg);
+            chat.lastActivity = Date.now();
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+            saveData();
+            renderChatMessages();
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = true;
+            sendBtn.classList.add('loading');
+            isGenerating = true;
+            try {
+                if (chat.type === 'group') { for (const roleId of chat.participants) { await generateAndAddReply(
+                        chat, roleId); } } else { const roleId = chat.participants[0];
+                    await generateAndAddReply(chat, roleId); }
+            } catch (e) { console.error('生成失败:', e);
+                showToast('⚠️ 生成失败: ' + (e.message || '未知错误')); }
+            isGenerating = false;
+            sendBtn.disabled = false;
+            sendBtn.classList.remove('loading');
+            renderChatMessages();
+            saveData();
+        }
+
+        async function generateAndAddReply(chat, roleId) {
+            const role = appData.roles.find(r => r.id === roleId);
+            if (!role) return;
+            const systemPrompt = buildSystemPrompt(role, chat);
+            const messages = [{ role: 'system', content: systemPrompt }];
+            const recentMessages = (chat.messages || []).slice(-20);
+            for (const msg of recentMessages) {
+                if (msg.type === 'redpacket' || msg.type === 'transfer') continue;
+                if (msg.role === 'user') { messages.push({ role: 'user', content: msg.content || '' }); } else if (
+                    msg.role === 'assistant' && msg.roleId === roleId) { messages.push({ role: 'assistant',
+                    content: msg.content || '' }); } else if (msg.role === 'assistant' && chat.type === 'group') {
+                    const otherRole = appData.roles.find(r => r.id === msg.roleId);
+                    const label = otherRole ? '[' + otherRole.name + ']: ' : '';
+                    messages.push({ role: 'assistant', content: label + (msg.content || '') });
+                }
+            }
+            const apiSettings = appData.apiSettings;
+            const response = await fetch(apiSettings.endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiSettings.apiKey },
+                body: JSON.stringify({ model: apiSettings.model, messages: messages, temperature: apiSettings
+                        .temperature, max_tokens: apiSettings.maxTokens }),
+            });
+            if (!response.ok) { const errText = await response.text(); throw new Error('API错误 ' + response.status +
+                    ': ' + errText.substring(0, 100)); }
+            const data = await response.json();
+            const replyContent = data.choices?.[0]?.message?.content || '（无回复）';
+            const aiMsg = { id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4), role: 'assistant',
+                roleId: roleId, type: 'text', content: replyContent, timestamp: Date.now() };
+            chat.messages.push(aiMsg);
+            chat.lastActivity = Date.now();
+            saveData();
+            renderChatMessages();
+            if (appData.autoSpeak) { speakText(replyContent, role.voiceSettings); }
+        }
+
+        function buildSystemPrompt(role, chat) {
+            let prompt = role.personality + '\n你的名字是"' + role.name + '"。请以这个角色的身份回复，保持性格一致。\n';
+            const worldBook = appData.worldBook || [];
+            const allText = (chat.messages || []).map(m => m.content || '').join(' ').toLowerCase();
+            const matchedEntries = worldBook.filter(entry => { const keywords = entry.key.split(/[,，、]/).map(k => k
+                    .trim().toLowerCase()); return keywords.some(kw => allText.includes(kw)); });
+            if (matchedEntries.length > 0) { prompt += '\n【世界观参考】\n';
+                matchedEntries.forEach(entry => { prompt += '- ' + entry.key + ': ' + entry.content + '\n'; }); }
+            if (chat.type === 'group') { const otherRoles = chat.participants.filter(rid => rid !== role.id).map(rid =>
+                    appData.roles.find(r => r.id === rid)).filter(r => r); if (otherRoles.length > 0) { prompt +=
+                        '\n你正在一个群聊中，其他参与者有：';
+                    prompt += otherRoles.map(r => r.name + '(' + r.personality.substring(0, 30) + '...)').join('、');
+                    prompt += '\n你可以与其他角色互动，也可以直接回复用户。保持自然的群聊对话风格。\n'; } }
+            prompt += '\n请用中文回复，回复简洁自然，不要超过200字。';
+            return prompt;
+        }
+
+        function speakMessage(msgId, btnEl) {
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            const msg = chat.messages.find(m => m.id === msgId);
+            if (!msg || msg.role === 'user' || msg.type !== 'text') return;
+            const role = appData.roles.find(r => r.id === msg.roleId);
+            const vs = role ? role.voiceSettings : { pitch: 1, rate: 1, volume: 1, voiceURI: '' };
+            if (btnEl) { btnEl.classList.add('playing');
+                setTimeout(() => btnEl.classList.remove('playing'), 2000); }
+            speakText(msg.content, vs);
+        }
+
+        function speakText(text, voiceSettings = {}) {
+            stopSpeech();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.pitch = voiceSettings.pitch || 1;
+            utterance.rate = voiceSettings.rate || 1;
+            utterance.volume = voiceSettings.volume || 1;
+            utterance.lang = 'zh-CN';
+            if (voiceSettings.voiceURI && availableVoices.length > 0) { const match = availableVoices.find(v => v
+                    .voiceURI === voiceSettings.voiceURI); if (match) utterance.voice = match; } else if (
+                availableVoices.length > 0) { const zhVoice = availableVoices.find(v => v.lang.startsWith('zh')); if (
+                    zhVoice) utterance.voice = zhVoice; }
+            currentSpeech = utterance;
+            speechSynth.speak(utterance);
+        }
+
+        function stopSpeech() { if (currentSpeech) { speechSynth.cancel();
+                currentSpeech = null; } }
+
+        function copyMessage(msgId) {
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            const msg = chat.messages.find(m => m.id === msgId);
+            if (!msg) return;
+            const text = msg.type === 'redpacket' ? ('[红包] ' + (msg.blessing || '') + ' ¥' + (msg.amount || 0).toFixed(
+                2)) : msg.type === 'transfer' ? ('[转账] ¥' + (msg.amount || 0).toFixed(2) + ' ' + (msg.note || '')) : msg
+                .content;
+            navigator.clipboard.writeText(text).then(() => showToast('✅ 已复制')).catch(() => showToast('复制失败'));
+        }
+
+        // ==================== 红包功能 ====================
+        function showRedPacketModal() {
+            const bal = appData.virtualBalance || 0;
+            showModal(`
+                <h3>🧧 发送红包</h3>
+                <p style="text-align:center;color:var(--text-tertiary);font-size:12px;margin-bottom:10px;">当前余额：<b style="color:var(--gold);">¥${bal.toFixed(2)}</b></p>
+                <div class="form-group"><label>红包金额</label><input class="form-input" type="number" id="rpAmount" placeholder="0.00" min="0.01" max="${bal}" step="0.01"></div>
+                <div class="form-group"><label>祝福语</label><input class="form-input" id="rpBlessing" placeholder="恭喜发财，大吉大利" maxlength="30"></div>
+                <button class="btn-full btn-primary" style="background:linear-gradient(135deg,#e8453c,#f05a4f);" onclick="sendRedPacket()">塞钱进红包</button>
+                <button class="btn-full btn-outline" style="margin-top:6px;" onclick="closeModal()">取消</button>
+            `);
+        }
+
+        function sendRedPacket() {
+            const amountStr = document.getElementById('rpAmount')?.value?.trim();
+            const blessing = document.getElementById('rpBlessing')?.value?.trim() || '恭喜发财，大吉大利';
+            const amount = parseFloat(amountStr);
+            if (!amount || amount <= 0) { showToast('请输入有效金额'); return; }
+            if (amount > (appData.virtualBalance || 0)) { showToast('余额不足！当前余额：¥' + (appData.virtualBalance || 0).toFixed(
+                    2)); return; }
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            appData.virtualBalance -= amount;
+            const rpMsg = { id: 'msg_' + Date.now(), role: 'user', type: 'redpacket', amount: amount, blessing: blessing,
+                claimed: false, claimedBy: null, timestamp: Date.now() };
+            if (!chat.messages) chat.messages = [];
+            chat.messages.push(rpMsg);
+            chat.lastActivity = Date.now();
+            saveData();
+            updateBalanceDisplay();
+            renderChatMessages();
+            closeModal();
+            showToast('🧧 红包已发送！');
+        }
+
+        function claimRedPacket(msgId) {
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            const msg = chat.messages.find(m => m.id === msgId);
+            if (!msg || msg.type !== 'redpacket') return;
+            if (msg.claimed) { showToast('这个红包已经被领取了~'); return; }
+            if (msg.role === 'user') { showToast('不能领取自己发的红包哦~'); return; }
+            msg.claimed = true;
+            msg.claimedBy = 'user';
+            appData.virtualBalance = (appData.virtualBalance || 0) + (msg.amount || 0);
+            saveData();
+            updateBalanceDisplay();
+            renderChatMessages();
+            showToast('🎉 恭喜！你领取了 ¥' + (msg.amount || 0).toFixed(2) + ' 红包！');
+        }
+
+        // ==================== 转账功能 ====================
+        function showTransferModal() {
+            const bal = appData.virtualBalance || 0;
+            showModal(`
+                <h3>💸 转账</h3>
+                <p style="text-align:center;color:var(--text-tertiary);font-size:12px;margin-bottom:10px;">当前余额：<b style="color:var(--gold);">¥${bal.toFixed(2)}</b></p>
+                <div class="form-group"><label>转账金额</label><input class="form-input" type="number" id="tfAmount" placeholder="0.00" min="0.01" max="${bal}" step="0.01"></div>
+                <div class="form-group"><label>备注</label><input class="form-input" id="tfNote" placeholder="转账备注" maxlength="30"></div>
+                <button class="btn-full btn-primary" onclick="sendTransfer()">确认转账</button>
+                <button class="btn-full btn-outline" style="margin-top:6px;" onclick="closeModal()">取消</button>
+            `);
+        }
+
+        function sendTransfer() {
+            const amountStr = document.getElementById('tfAmount')?.value?.trim();
+            const note = document.getElementById('tfNote')?.value?.trim() || '';
+            const amount = parseFloat(amountStr);
+            if (!amount || amount <= 0) { showToast('请输入有效金额'); return; }
+            if (amount > (appData.virtualBalance || 0)) { showToast('余额不足！当前余额：¥' + (appData.virtualBalance || 0).toFixed(
+                    2)); return; }
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            appData.virtualBalance -= amount;
+            const tfMsg = { id: 'msg_' + Date.now(), role: 'user', type: 'transfer', amount: amount, note: note,
+                status: 'pending', timestamp: Date.now() };
+            if (!chat.messages) chat.messages = [];
+            chat.messages.push(tfMsg);
+            chat.lastActivity = Date.now();
+            saveData();
+            updateBalanceDisplay();
+            renderChatMessages();
+            closeModal();
+            showToast('💸 转账已发送！');
+        }
+
+        function receiveTransfer(msgId) {
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            const msg = chat.messages.find(m => m.id === msgId);
+            if (!msg || msg.type !== 'transfer') return;
+            if (msg.status === 'received') { showToast('已经收款了~'); return; }
+            if (msg.role === 'user') { showToast('这是你发出的转账~'); return; }
+            msg.status = 'received';
+            appData.virtualBalance = (appData.virtualBalance || 0) + (msg.amount || 0);
+            saveData();
+            updateBalanceDisplay();
+            renderChatMessages();
+            showToast('✅ 已收款 ¥' + (msg.amount || 0).toFixed(2));
+        }
+
+        function showBalanceInfo() {
+            const bal = appData.virtualBalance || 0;
+            showModal(`
+                <h3>💰 虚拟钱包</h3>
+                <p style="text-align:center;font-size:36px;font-weight:700;color:var(--gold);margin:16px 0;">¥${bal.toFixed(2)}</p>
+                <p style="text-align:center;color:var(--text-tertiary);font-size:12px;">虚拟余额，用于红包和转账</p>
+                <div class="form-row" style="margin-top:12px;">
+                    <button class="btn-full btn-primary" onclick="addBalance(100);closeModal();">充值 ¥100</button>
+                    <button class="btn-full btn-outline" onclick="addBalance(500);closeModal();">充值 ¥500</button>
+                </div>
+                <button class="btn-full btn-outline" style="margin-top:8px;" onclick="closeModal()">关闭</button>
+            `);
+        }
+
+        function addBalance(amount) {
+            appData.virtualBalance = (appData.virtualBalance || 0) + amount;
+            saveData();
+            updateBalanceDisplay();
+            showToast('✅ 已充值 ¥' + amount);
+        }
+
+        // ==================== 聊天背景设置 ====================
+        function showChatBackgroundSettings() {
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            const presets = ['#111318', '#1a1a2e', '#0f2027', '#2c3e50', '#3a1c3d', '#1b2838',
+                'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)'
+            ];
+            const currentBg = chat.background || '';
+            let presetsHTML = presets.map((p, i) => {
+                const isActive = currentBg === p;
+                const style = p.startsWith('linear-gradient') ? 'background:' + p : 'background:' + p;
+                return `<span class="bg-preset${isActive?' active':''}" style="${style}" onclick="setChatBackground('${p.replace(/'/g,"\\'")}')"></span>`;
+            }).join('');
+            showModal(`
+                <h3>🎨 聊天背景</h3>
+                <p style="font-size:11px;color:var(--text-tertiary);text-align:center;">选择预设背景</p>
+                <div style="text-align:center;margin:8px 0;">${presetsHTML}</div>
+                <div class="form-group" style="text-align:center;">
+                    <label>或上传自定义背景图片</label>
+                    <button class="btn-sm btn-outline" onclick="triggerBgUpload()">📷 选择图片</button>
+                </div>
+                <button class="btn-full btn-outline" style="margin-top:6px;" onclick="setChatBackground('');closeModal();">恢复默认背景</button>
+                <button class="btn-full btn-outline" style="margin-top:4px;" onclick="closeModal();">关闭</button>
+            `);
+        }
+
+        function setChatBackground(bg) {
+            const chat = appData.chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            chat.background = bg;
+            saveData();
+            applyChatBackground();
+            renderChatMessages();
+            if (document.getElementById('modalContainer').innerHTML) { showChatBackgroundSettings(); }
+        }
+
+        function triggerBgUpload() {
+            pendingBgChatId = activeChatId;
+            document.getElementById('bgFileInput').click();
+        }
+
+        function handleBgUpload(event) {
+            const file = event.target.files[0];
+            if (!file || !pendingBgChatId) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const chat = appData.chats.find(c => c.id === pendingBgChatId);
+                if (chat) { chat.background = e.target.result;
+                    saveData();
+                    applyChatBackground();
+                    renderChatMessages();
+                    showToast('✅ 背景已更新'); }
+                pendingBgChatId = null;
+                if (document.getElementById('modalContainer').innerHTML) { showChatBackgroundSettings(); }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        // ==================== 语音转文字 ====================
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                document.getElementById('voiceBtn').style.display = 'none';
+                document.getElementById('voiceHint').textContent = '语音不可用';
+                return null;
+            }
+            const rec = new SpeechRecognition();
+            rec.lang = 'zh-CN';
+            rec.interimResults = true;
+            rec.continuous = true;
+            rec.maxAlternatives = 1;
+            rec.onresult = function(event) {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) { transcript += event.results[i][0]
+                        .transcript; }
+                const inputEl = document.getElementById('chatInput');
+                if (inputEl) { inputEl.value = transcript;
+                    inputEl.style.height = 'auto';
+                    inputEl.style.height = Math.min(inputEl.scrollHeight, 100) + 'px'; }
+            };
+            rec.onerror = function(event) {
+                console.error('语音识别错误:', event.error);
+                stopRecording();
+                if (event.error === 'not-allowed') showToast('⚠️ 请允许麦克风权限');
+            };
+            rec.onend = function() { if (isRecording) { stopRecording(); } };
+            return rec;
+        }
+
+        function toggleVoiceInput() {
+            if (isRecording) { stopRecording(); return; }
+            startRecording();
+        }
+
+        function startRecording() {
+            if (!recognition) { recognition = initSpeechRecognition(); }
+            if (!recognition) { showToast('⚠️ 浏览器不支持语音识别'); return; }
+            try {
+                recognition.start();
+                isRecording = true;
+                const btn = document.getElementById('voiceBtn');
+                if (btn) btn.classList.add('recording');
+                document.getElementById('voiceHint').textContent = '正在聆听...';
+            } catch (e) { console.error('启动语音识别失败:', e);
+                showToast('⚠️ 请稍后重试'); }
+        }
+
+        function stopRecording() {
+            if (recognition) { try { recognition.stop(); } catch (e) {} }
+            isRecording = false;
+            const btn = document.getElementById('voiceBtn');
+            if (btn) btn.classList.remove('recording');
+            document.getElementById('voiceHint').textContent = '';
+        }
+
+        // ==================== 角色头像上传 ====================
+        function triggerAvatarUpload(roleId) {
+            pendingAvatarRoleId = roleId;
+            document.getElementById('avatarFileInput').click();
+        }
+
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const roleId = pendingAvatarRoleId;
+                if (roleId) {
+                    const role = appData.roles.find(r => r.id === roleId);
+                    if (role) { role.avatarImage = e.target.result;
+                        saveData();
+                        renderRoleList();
+                        renderChatList(); if (activeChatId) renderChatMessages();
+                        showToast('✅ 头像已更新'); }
+                }
+                pendingAvatarRoleId = null;
+                if (document.getElementById('modalContainer').innerHTML && roleId) { showRoleModal(roleId); }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        // ==================== 模态框 ====================
+        function showModal(html) { document.getElementById('modalContainer').innerHTML =
+                `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal-sheet">${html}</div></div>`; }
+
+        function closeModal() { document.getElementById('modalContainer').innerHTML = ''; }
+
+        function showCreateChatModal() {
+            if (appData.roles.length === 0) { showToast('⚠️ 请先创建角色'); return; }
+            const roleOptions = appData.roles.map(r => `<option value="${r.id}">${r.avatar} ${r.name}</option>`).join('');
+            showModal(`
+                <h3>新建聊天</h3>
+                <div class="form-group"><label>聊天类型</label><select class="form-select" id="chatTypeSelect" onchange="toggleChatType()"><option value="single">单聊</option><option value="group">群聊</option></select></div>
+                <div class="form-group"><label>聊天名称（可选）</label><input class="form-input" id="newChatName" placeholder="给聊天起个名字..."></div>
+                <div class="form-group" id="singleRoleGroup"><label>选择角色</label><select class="form-select" id="singleRoleSelect">${roleOptions}</select></div>
+                <div class="form-group" id="groupRolesGroup" style="display:none;"><label>选择参与角色（多选）</label><div id="groupRoleCheckboxes" style="display:flex;flex-direction:column;gap:6px;">${appData.roles.map(r=>`<label style="display:flex;align-items:center;gap:8px;color:var(--text-primary);font-size:13px;cursor:pointer;"><input type="checkbox" value="${r.id}" class="group-role-cb"> ${r.avatar} ${r.name}</label>`).join('')}</div></div>
+                <button class="btn-full btn-primary" onclick="createChat()">创建聊天</button>
+                <button class="btn-full btn-outline" style="margin-top:6px;" onclick="closeModal()">取消</button>
+            `);
+        }
+
+        function toggleChatType() {
+            const type = document.getElementById('chatTypeSelect')?.value;
+            document.getElementById('singleRoleGroup').style.display = type === 'single' ? 'block' : 'none';
+            document.getElementById('groupRolesGroup').style.display = type === 'group' ? 'block' : 'none';
+        }
+
+        function createChat() {
+            const type = document.getElementById('chatTypeSelect')?.value || 'single';
+            const name = document.getElementById('newChatName')?.value?.trim() || '';
+            let participants = [];
+            if (type === 'single') { const roleId = document.getElementById('singleRoleSelect')?.value; if (!roleId) { showToast(
+                        '请选择角色'); return; }
+                participants = [roleId]; } else { const checkboxes = document.querySelectorAll('.group-role-cb:checked');
+                participants = Array.from(checkboxes).map(cb => cb.value); if (participants.length < 2) { showToast(
+                        '群聊至少选择2个角色'); return; } }
+            const chat = { id: 'chat_' + Date.now(), type: type, name: name || (type === 'group' ? '群聊' : ''),
+                participants: participants, messages: [], lastActivity: Date.now(), createdAt: Date.now(),
+                background: '' };
+            appData.chats.push(chat);
+            saveData();
+            closeModal();
+            renderChatList();
+            openChat(chat.id);
+            showToast('✅ 聊天已创建');
+        }
+
+        function deleteCurrentChat() { if (!activeChatId) return; if (!confirm('确定要删除这个聊天吗？')) return;
+            appData.chats = appData.chats.filter(c => c.id !== activeChatId);
+            saveData();
+            goBackToChats();
+            showToast('🗑️ 聊天已删除'); }
+
+        function showRoleModal(roleId = null) {
+            const role = roleId ? appData.roles.find(r => r.id === roleId) : null;
+            const isEdit = !!role;
+            const title = isEdit ? '编辑角色' : '新建角色';
+            const voiceOptions = availableVoices.map(v =>
+                `<option value="${v.voiceURI}" ${role&&role.voiceSettings.voiceURI===v.voiceURI?'selected':''}>${v.name} (${v.lang})</option>`
+                ).join('') || '<option value="">默认语音</option>';
+            const avatarPreviewHTML = role && role.avatarImage ?
+                `<img src="${role.avatarImage}" class="img-upload-preview" onclick="triggerAvatarUpload('${role.id}')" title="点击更换头像">` :
+                `<div class="img-upload-preview" style="background:${role?role.color:'#4f7df5'};display:flex;align-items:center;justify-content:center;font-size:30px;" onclick="triggerAvatarUpload('${role?role.id:''}')">${role?role.avatar:'🤖'}</div>`;
+            showModal(`
+                <h3>${title}</h3>
+                <div style="text-align:center;margin-bottom:10px;">${avatarPreviewHTML}<p style="font-size:10px;color:var(--text-tertiary);margin-top:4px;">点击上传自定义头像</p></div>
+                <div class="form-group"><label>头像(Emoji备选)</label><input class="form-input" id="roleAvatar" value="${role?role.avatar:'🤖'}" placeholder="选择一个emoji"></div>
+                <div class="form-group"><label>角色名称</label><input class="form-input" id="roleName" value="${role?role.name:''}" placeholder="给角色起个名字"></div>
+                <div class="form-group"><label>头像颜色</label><input class="form-input" type="color" id="roleColor" value="${role?role.color:'#4f7df5'}" style="height:40px;padding:4px;"></div>
+                <div class="form-group"><label>性格设定</label><textarea class="form-textarea" id="rolePersonality" placeholder="描述角色的性格、说话方式...">${role?role.personality:''}</textarea></div>
+                <div class="form-group"><label>语音设置</label>
+                    <div class="form-row"><div><label style="font-size:10px;">音调</label><input class="form-input" type="range" id="rolePitch" min="0.5" max="2" step="0.05" value="${role?role.voiceSettings.pitch:1}"><span style="font-size:10px;color:var(--text-tertiary);" id="pitchVal">${role?role.voiceSettings.pitch:1}</span></div>
+                    <div><label style="font-size:10px;">语速</label><input class="form-input" type="range" id="roleRate" min="0.5" max="2" step="0.05" value="${role?role.voiceSettings.rate:1}"><span style="font-size:10px;color:var(--text-tertiary);" id="rateVal">${role?role.voiceSettings.rate:1}</span></div></div>
+                    <select class="form-select" id="roleVoice" style="margin-top:6px;">${voiceOptions}</select>
+                </div>
+                <button class="btn-full btn-primary" onclick="saveRole('${roleId||''}')">${isEdit?'保存修改':'创建角色'}</button>
+                <button class="btn-full btn-outline" style="margin-top:6px;" onclick="closeModal()">取消</button>
+                ${isEdit?`<button class="btn-full btn-danger" style="margin-top:6px;" onclick="deleteRole('${roleId}');closeModal();">删除角色</button>`:''}
+            `);
+            setTimeout(() => { const pEl = document.getElementById('rolePitch'); const rEl = document.getElementById(
+                    'roleRate'); if (pEl) pEl.oninput = () => document.getElementById('pitchVal').textContent =
+                    parseFloat(pEl.value).toFixed(2); if (rEl) rEl.oninput = () => document.getElementById('rateVal')
+                    .textContent = parseFloat(rEl.value).toFixed(2); }, 100);
+        }
+
+        function saveRole(roleId) {
+            const avatar = document.getElementById('roleAvatar')?.value?.trim() || '🤖';
+            const name = document.getElementById('roleName')?.value?.trim() || '未命名角色';
+            const color = document.getElementById('roleColor')?.value || '#4f7df5';
+            const personality = document.getElementById('rolePersonality')?.value?.trim() || '';
+            const pitch = parseFloat(document.getElementById('rolePitch')?.value || 1);
+            const rate = parseFloat(document.getElementById('roleRate')?.value || 1);
+            const voiceURI = document.getElementById('roleVoice')?.value || '';
+            if (!personality) { showToast('请填写性格设定'); return; }
+            const voiceSettings = { pitch, rate, volume: 1, voiceURI };
+            if (roleId) { const role = appData.roles.find(r => r.id === roleId); if (role) { role.avatar = avatar;
+                    role.name = name;
+                    role.color = color;
+                    role.personality = personality;
+                    role.voiceSettings = voiceSettings; if (!role.avatarImage) role.avatarImage = ''; } } else {
+                appData.roles.push({ id: 'role_' + Date.now(), avatar, avatarImage: '', name, color, personality,
+                    voiceSettings, createdAt: Date.now() });
+            }
+            saveData();
+            closeModal();
+            renderRoleList();
+            renderChatList();
+            if (activeChatId) renderChatMessages();
+            showToast('✅ 角色已保存');
+        }
+
+        function deleteRole(roleId) { if (!confirm('确定删除这个角色吗？')) return;
+            appData.roles = appData.roles.filter(r => r.id !== roleId);
+            appData.chats = appData.chats.filter(chat => { if (chat.participants.includes(roleId)) { if (chat.participants
+                        .length <= 1) return false;
+                    chat.participants = chat.participants.filter(rid => rid !== roleId); } return chat.participants
+                    .length > 0; });
+            saveData();
+            renderRoleList();
+            renderChatList();
+            if (activeChatId) renderChatMessages();
+            showToast('🗑️ 角色已删除'); }
+
+        function showApiSettings() {
+            const api = appData.apiSettings;
+            showModal(`
+                <h3>🔑 API 设置</h3>
+                <div class="form-group"><label>API端点</label><input class="form-input" id="apiEndpoint" value="${escapeHTML(api.endpoint)}"></div>
+                <div class="form-group"><label>API密钥</label><input class="form-input" type="password" id="apiKey" value="${escapeHTML(api.apiKey)}"></div>
+                <div class="form-group"><label>模型名称</label><input class="form-input" id="apiModel" value="${escapeHTML(api.model)}"></div>
+                <div class="form-row"><div class="form-group"><label>Temperature</label><input class="form-input" type="number" id="apiTemp" value="${api.temperature}" min="0" max="2" step="0.1"></div>
+                <div class="form-group"><label>Max Tokens</label><input class="form-input" type="number" id="apiMaxTokens" value="${api.maxTokens}" min="100" max="4000" step="50"></div></div>
+                <div class="form-group"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="autoSpeak" ${appData.autoSpeak?'checked':''}> 自动语音播报AI回复</label></div>
+                <button class="btn-full btn-primary" onclick="saveApiSettings()">保存设置</button>
+                <button class="btn-full btn-outline" style="margin-top:6px;" onclick="closeModal()">取消</button>
+            `);
+        }
+
+        function saveApiSettings() {
+            appData.apiSettings.endpoint = document.getElementById('apiEndpoint')?.value?.trim() || appData.apiSettings
+                .endpoint;
+            appData.apiSettings.apiKey = document.getElementById('apiKey')?.value?.trim() || '';
+            appData.apiSettings.model = document.getElementById('apiModel')?.value?.trim() || 'gpt-3.5-turbo';
+            appData.apiSettings.temperature = parseFloat(document.getElementById('apiTemp')?.value || 0.8);
+            appData.apiSettings.maxTokens = parseInt(document.getElementById('apiMaxTokens')?.value || 600);
+            appData.autoSpeak = document.getElementById('autoSpeak')?.checked || false;
+            saveData();
+            closeModal();
+            showToast('✅ API设置已保存');
+        }
+
+        function showWorldBookPage() {
+            const wb = appData.worldBook || [];
+            let entriesHTML = wb.map(entry => `
+                <div class="wb-entry"><div class="wb-entry-info"><div class="wb-entry-key">🏷️ ${escapeHTML(entry.key)}</div><div class="wb-entry-content">${escapeHTML(entry.content.substring(0,60))}...</div></div>
+                <button class="btn-icon" style="font-size:14px;width:30px;height:30px;" onclick="deleteWorldBookEntry('${entry.id}')">✕</button></div>
+            `).join('');
+            showModal(`
+                <h3>📖 世界书</h3>
+                <p style="font-size:11px;color:var(--text-tertiary);text-align:center;margin-bottom:12px;">匹配关键词时自动注入AI上下文</p>
+                <div id="wbEntries" style="max-height:250px;overflow-y:auto;margin-bottom:12px;">${entriesHTML||'<p style="text-align:center;color:var(--text-tertiary);font-size:12px;">暂无条目</p>'}</div>
+                <div class="form-group"><label>关键词（逗号分隔）</label><input class="form-input" id="wbKey" placeholder="例如：世界观, 背景"></div>
+                <div class="form-group"><label>内容</label><textarea class="form-textarea" id="wbContent" placeholder="描述这个世界观的详细内容..."></textarea></div>
+                <button class="btn-full btn-primary" onclick="addWorldBookEntry()">添加条目</button>
+                <button class="btn-full btn-outline" style="margin-top:6px;" onclick="closeModal()">关闭</button>
+            `);
+        }
+
+        function addWorldBookEntry() { const key = document.getElementById('wbKey')?.value?.trim(); const content =
+                document.getElementById('wbContent')?.value?.trim(); if (!key || !content) { showToast('请填写关键词和内容'); return; } if (
+                !appData.worldBook) appData.worldBook = [];
+            appData.worldBook.push({ id: 'wb_' + Date.now(), key, content });
+            saveData();
+            showWorldBookPage();
+            showToast('✅ 条目已添加'); }
+
+        function deleteWorldBookEntry(entryId) { appData.worldBook = (appData.worldBook || []).filter(e => e.id !== entryId);
+            saveData();
+            showWorldBookPage();
+            showToast('🗑️ 条目已删除'); }
+
+        function exportAllData() { const json = JSON.stringify(appData, null, 2); const blob = new Blob([json], { type: 'application/json' }); const url =
+                URL.createObjectURL(blob); const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ai_phone_chat_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('📤 数据已导出'); }
+
+        function importAllData() { document.getElementById('importFileInput').click(); }
+
+        function handleImportFile(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader();
+            reader.onload = function(e) { try { const data = JSON.parse(e.target.result); if (!data.roles || !data
+                        .apiSettings) throw new Error('数据格式不完整'); if (!confirm('即将覆盖当前所有数据，确定导入吗？')) return;
+                    appData = data; if (typeof appData.virtualBalance !== 'number') appData.virtualBalance = 1000;
+                    saveData();
+                    activeChatId = null;
+                    goBackToChats();
+                    renderAll();
+                    updateBalanceDisplay();
+                    showToast('📥 数据已导入'); } catch (err) { showToast('⚠️ 导入失败：数据格式错误'); } };
+            reader.readAsText(file);
+            event.target.value = ''; }
+
+        function resetAllData() { if (!confirm('确定要重置所有数据吗？此操作不可恢复！\n\n建议先导出备份。')) return; if (!confirm('再次确认：所有角色、聊天记录、设置都将被清除。'))
+                return;
+            appData = getDefaultData();
+            saveData();
+            activeChatId = null;
+            goBackToChats();
+            renderAll();
+            updateBalanceDisplay();
+            showToast('🔄 数据已重置'); }
+
+        function renderAll() { renderChatList();
+            renderRoleList(); if (activeChatId && currentPage === 'chat-detail') { renderChatMessages();
+                updateChatDetailTitle();
+                applyChatBackground(); }
+            updateBalanceDisplay(); }
+
+        function showToast(message) { const container = document.getElementById('toastContainer'); const toast =
+                document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300); }, 2000); }
+
+        function init() {
+            recognition = initSpeechRecognition();
+            renderChatList();
+            renderRoleList();
+            updateBalanceDisplay();
+            if (appData.currentChatId && appData.chats.find(c => c.id === appData.currentChatId)) {
+                activeChatId = appData.currentChatId;
+                const chatPage = document.getElementById('page-chat-detail');
+                const chatsPage = document.getElementById('page-chats');
+                chatsPage.classList.remove('active');
+                chatsPage.classList.add('hidden-left');
+                chatPage.classList.remove('hidden');
+                chatPage.classList.add('active');
+                currentPage = 'chat-detail';
+                renderChatMessages();
+                updateChatDetailTitle();
+                applyChatBackground();
+            }
+            setInterval(loadVoices, 5000);
+            setInterval(updateBalanceDisplay, 10000);
+            // 长按语音按钮
+            const voiceBtn = document.getElementById('voiceBtn');
+            if (voiceBtn) {
+                voiceBtn.addEventListener('mousedown', (e) => { e.preventDefault();
+                    startRecording(); });
+                voiceBtn.addEventListener('mouseup', () => { if (isRecording) stopRecording(); });
+                voiceBtn.addEventListener('mouseleave', () => { if (isRecording) stopRecording(); });
+                voiceBtn.addEventListener('touchstart', (e) => { e.preventDefault();
+                    startRecording(); });
+                voiceBtn.addEventListener('touchend', () => { if (isRecording) stopRecording(); });
+                voiceBtn.addEventListener('touchcancel', () => { if (isRecording) stopRecording(); });
+            }
+        }
+
+        window.addEventListener('beforeunload', stopSpeech);
+        init();
+        console.log('📱 AI手机聊天室 v3.0 已就绪');
+        console.log('  💬 单聊+群聊 | 🎭 自定义角色头像 | 🎨 聊天背景');
+        console.log('  🎤 语音转文字 | 🧧 虚拟红包 | 💸 虚拟转账');
+        console.log('  📖 世界书 | 🔑 自定义API | 🔊 语音播报');
+    </script>
+</body>
+</html>
